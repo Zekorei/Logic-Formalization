@@ -1,0 +1,10 @@
+name = "Logic"
+version = "0.1.0"
+defaultTargets = ["logic"]
+
+[[lean_lib]]
+name = "Logic"
+
+[[lean_exe]]
+name = "logic"
+root = "Main"
