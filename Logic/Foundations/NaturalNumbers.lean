@@ -15,6 +15,9 @@ def mul : Nat → Nat → Nat
   | _a, Nat.zero => Nat.zero
   | a, Nat.succ b => add (mul a b) a
 
+def le (a b : Nat) : Prop :=
+  ∃ c : Nat, add a c = b
+
 /-
   Theorems
 -/
@@ -41,7 +44,7 @@ theorem add_zero (n : Nat) :
     n
 
 /- Addition with right successor -/
-theorem right_succ (a b : Nat) :
+theorem add_right_succ (a b : Nat) :
     add a b.succ = (add a b).succ :=
   Nat.rec
     (motive := fun a =>
@@ -54,7 +57,7 @@ theorem right_succ (a b : Nat) :
     a b
 
 /- Addition with left successor -/
-theorem left_succ (a b : Nat) :
+theorem add_left_succ (a b : Nat) :
     add a.succ b = (add a b).succ := rfl
 
 /- Addition is commutative -/
@@ -69,7 +72,7 @@ theorem add_comm {a b : Nat} :
       Eq.trans rfl
         (Eq.trans
           (congrArg Nat.succ (ih b))
-          (Eq.symm (right_succ b k))))
+          (Eq.symm (add_right_succ b k))))
     a b
 
 /- Addition is associative -/
@@ -103,7 +106,7 @@ theorem add_one_is_succ_right (n : Nat) :
   Eq.trans add_comm (add_one_is_succ_left n)
 
 /- Equality is preserved by cancelling the same natural number quantity from both sides -/
-theorem cancellation_right (a b c : Nat) :
+theorem add_cancel_right {a b c : Nat} :
     add a c = add b c → a = b :=
   Nat.rec
     (motive := fun c =>
@@ -113,9 +116,12 @@ theorem cancellation_right (a b c : Nat) :
         (Eq.trans h (add_zero b)))
     (fun k ih a b h =>
       ih a b (Nat.succ.inj (
-        Eq.trans (Eq.symm (right_succ a k))
-          (Eq.trans (h) (right_succ b k)))))
+        Eq.trans (Eq.symm (add_right_succ a k))
+          (Eq.trans (h) (add_right_succ b k)))))
     c a b
+
+theorem add_cancel_left {a b c : Nat} :
+  add c a = add c b → a = b := sorry
 
 /- Equality is preserved by adding a natural number to the right -/
 theorem add_right {a b c : Nat} :
@@ -323,6 +329,57 @@ theorem mul_assoc (a b c : Nat) :
       _ = add (mul (mul a b) k) (mul a b) := by
         exact add_right (ih a b))
     c a b
+
+/-
+  These 4 properties show that `le` (≤) is a total ordering on `Nat`
+-/
+
+/- Less than or equal (≤) is reflexive -/
+theorem le_refl {a : Nat} :
+    le a a :=
+  Exists.intro Nat.zero (add_zero a)
+
+/- Le is transitive -/
+theorem le_trans {a b c : Nat} :
+    le a b → le b c → le a c :=
+  fun h1 h2 =>
+    Exists.elim h1 (fun w1 (hw1 : add a w1 = b) =>
+    Exists.elim h2 (fun w2 (hw2 : add b w2 = c) =>
+      show le a c from Exists.intro
+        (add w1 w2)
+        (show add a (add w1 w2) = c by calc
+          add a (add w1 w2)
+            = add (add a w1) w2 := Eq.symm add_assoc
+          _ = add b w2 := add_right hw1
+          _ = c := hw2)))
+
+/- Le is anti-symmetric -/
+theorem le_antisymm {a b : Nat} :
+    le a b → le b a → a = b :=
+  fun h1 h2 =>
+    Exists.elim h1 (fun w1 (hw1 : add a w1 = b) =>
+    Exists.elim h2 (fun w2 (hw2 : add b w2 = a) =>
+      by cases zero_or_succ w1 with
+      | inl hz =>
+          exact Eq.trans (Eq.symm (add_zero a))
+            (Eq.trans (Eq.symm (add_left hz)) hw1)
+      | inr hs => exact
+          Exists.elim hs (fun p (hp : w1 = p.succ) =>
+            absurd
+              (Eq.trans (add_cancel_left
+                (show add a Nat.zero = add a (add w1 w2) by calc
+                  add a Nat.zero
+                    = a := add_zero a
+                  _ = add b w2 := Eq.symm hw2
+                  _ = add (add a w1) w2 := add_right (Eq.symm hw1)
+                  _ = add a (add w1 w2) := add_assoc))
+              (Eq.trans (add_right hp) rfl))
+              (zero_is_not_a_succ (add p w2)))))
+
+/- Totality of le -/
+theorem le_total {a b : Nat} :
+  le a b ∨ le b a := sorry
+
 
 /- Notation -/
 notation "Z" => Nat.zero
