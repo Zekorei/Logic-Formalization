@@ -4,3 +4,5 @@ import Logic.Foundations.NaturalNumbers
 
 -- #print Logic.Foundations.Nat.rec
 -- #print Logic.Foundations.Nat.noConfusion
+
+#print Nat.succ.inj
