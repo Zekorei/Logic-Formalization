@@ -58,7 +58,7 @@ theorem left_succ (a b : Nat) :
     add a.succ b = (add a b).succ := rfl
 
 /- Addition is commutative -/
-theorem add_comm (a b : Nat) :
+theorem add_comm {a b : Nat} :
     add a b = add b a :=
   Nat.rec
     (motive := fun a =>
@@ -73,7 +73,7 @@ theorem add_comm (a b : Nat) :
     a b
 
 /- Addition is associative -/
-theorem add_assoc (a b c : Nat) :
+theorem add_assoc {a b c : Nat} :
     add (add a b) c = add a (add b c) :=
   Nat.rec
     (motive := fun a =>
@@ -95,6 +95,13 @@ theorem zero_is_not_a_succ (n : Nat) :
     Nat.zero ≠ Nat.succ n :=
   fun h => Nat.noConfusion h
 
+theorem add_one_is_succ_left (n : Nat) :
+    add Nat.zero.succ n = n.succ := by rfl
+
+theorem add_one_is_succ_right (n : Nat) :
+    add n Nat.zero.succ = n.succ :=
+  Eq.trans add_comm (add_one_is_succ_left n)
+
 /- Equality is preserved by cancelling the same natural number quantity from both sides -/
 theorem cancellation_right (a b c : Nat) :
     add a c = add b c → a = b :=
@@ -111,15 +118,15 @@ theorem cancellation_right (a b c : Nat) :
     c a b
 
 /- Equality is preserved by adding a natural number to the right -/
-theorem addition_right (a b c : Nat) :
+theorem add_right {a b c : Nat} :
     a = b → add a c = add b c :=
   congrArg (fun n => add n c)
 
 /- Equality is preserved by adding a natural number to the left -/
-theorem addition_left (a b c : Nat) :
+theorem add_left {a b c : Nat} :
     a = b → add c a = add c b :=
-  fun h => Eq.trans (add_comm c a)
-  (Eq.trans (addition_right a b c h) (add_comm b c))
+  fun h => Eq.trans add_comm
+  (Eq.trans (add_right h) add_comm)
 
 /-
 The other (much easier) way to prove it
@@ -140,18 +147,47 @@ theorem zero_or_succ (n : Nat) :
       Or.inr (Exists.intro k rfl))
     n
 
-/- 0 is the multiplicative annihilator -/
-theorem mul_by_zero (n : Nat) :
+/- 0 is the right multiplicative annihilator -/
+theorem mul_zero (n : Nat) :
     mul n Nat.zero = Nat.zero :=
   rfl
 
-/- 1 (succ 0) is the multiplicative identity -/
-theorem mul_by_one (n : Nat) :
+/- 0 is the left multiplicative annihilator -/
+theorem zero_mul (n : Nat) :
+    mul Nat.zero n = Nat.zero :=
+  Nat.rec
+    (motive := fun n =>
+      mul Nat.zero n = Nat.zero)
+    (show mul Nat.zero Nat.zero = Nat.zero by rfl)
+    (fun k ih => Eq.trans
+      rfl
+      (Eq.trans
+        (add_right ih)
+        rfl))
+    n
+
+/- 1 (succ 0) is the right multiplicative identity -/
+theorem mul_one (n : Nat) :
     mul n Nat.zero.succ = n :=
   rfl
 
+/- 1 is the left multiplicative identity -/
+theorem one_mul (n : Nat) :
+    mul Nat.zero.succ n = n :=
+  Nat.rec
+    (motive := fun n =>
+      mul Nat.zero.succ n = n)
+    (show mul Nat.zero.succ Nat.zero = Nat.zero by rfl)
+    (fun k ih => calc
+      mul Nat.zero.succ k.succ
+        = add (mul Nat.zero.succ k) Nat.zero.succ := rfl
+      _ = add k Nat.zero.succ := by
+        exact add_right ih
+      _ = k.succ := add_one_is_succ_right k)
+    n
+
 /- Multiplication distributes over addition -/
-theorem right_distrib (a b c : Nat) :
+theorem right_distrib {a b c : Nat} :
     mul a (add b c) = add (mul a b) (mul a c) :=
   Nat.rec
     (motive := fun b =>
@@ -162,13 +198,13 @@ theorem right_distrib (a b c : Nat) :
       mul a (add k.succ c)
         = add (mul a (add k c)) a := rfl
       _ = add (add (mul a k) (mul a c)) a := by
-        exact addition_right _ _ _ (ih a c)
+        exact add_right (ih a c)
       _ = add (mul a k) (add (mul a c) a) := by
-        exact add_assoc _ _ _
+        exact add_assoc
       _ = add (mul a k) (add a (mul a c)) := by
-        exact addition_left _ _ _ (add_comm _ _)
+        exact add_left add_comm
       _ = add (add (mul a k) a) (mul a c) := by
-        exact Eq.symm (add_assoc _ _ _)
+        exact Eq.symm add_assoc
       _ = add (mul a k.succ) (mul a c) := rfl)
     b a c
 
@@ -189,6 +225,104 @@ theorem right_distrib' (a b c : Nat) :
         (Eq.symm (add_assoc (mul a k) a (mul a c))))))
     b a c
 -/
+
+/- Left distributivity of multiplication over addition -/
+theorem left_distrib {a b c : Nat} :
+    mul (add a b) c = add (mul a c) (mul b c) :=
+  Nat.rec
+    (motive := fun c =>
+      ∀ a b : Nat, mul (add a b) c = add (mul a c) (mul b c))
+    (fun a b =>
+      show mul (add a b) Nat.zero = add (mul a Nat.zero) (mul b Nat.zero) by rfl)
+    (fun k ih a b => calc
+      mul (add a b) k.succ
+        = add (mul (add a b) k) (add a b) := rfl
+      _ = add (add (mul a k) (mul b k)) (add a b) := by
+        exact add_right (ih a b)
+      _ = add (mul a k) (add (mul b k) (add a b)) := by
+        exact add_assoc
+      _ = add (mul a k) (add (add (mul b k) a) b) := by
+        exact add_left (Eq.symm add_assoc)
+      _ = add (mul a k) (add (add a (mul b k)) b) := by
+        exact add_left (add_right add_comm )
+      _ = add (mul a k) (add a (add (mul b k) b)) := by
+        exact add_left add_assoc
+      _ = add (add (mul a k) a) (add (mul b k) b) := by
+        exact Eq.symm add_assoc
+      _ = add (mul a k.succ) (mul b k.succ) := rfl)
+    c a b
+
+/- Multiplication by a constant on the right preserves equality -/
+theorem mul_right {a b c : Nat} :
+    a = b → mul a c = mul b c :=
+  Nat.rec
+    (motive := fun c =>
+      ∀ a b : Nat, a = b → mul a c = mul b c)
+    (fun a b _h =>
+      Eq.trans (mul_zero a) (Eq.symm (mul_zero b)))
+    (fun k ih a b h => calc
+      mul a k.succ
+        = add (mul a k) a := rfl
+      _ = add (mul b k) a := by
+        exact add_right (ih a b h)
+      _ = add (mul b k) b := by
+        exact add_left h)
+    c a b
+
+/- Multiplicaiton is commutative -/
+theorem mul_comm (a b : Nat) :
+    mul a b = mul b a :=
+  Nat.rec
+    (motive := fun b =>
+      ∀ a : Nat, mul a b = mul b a)
+    (fun a => Eq.trans (mul_zero a) (Eq.symm (zero_mul a)))
+    (fun k ih a => calc
+      mul a k.succ
+        = add (mul a k) a := rfl
+      _ = add (mul k a) a := by
+        exact add_right (ih a)
+      _ = add (mul k a) (mul Nat.zero.succ a) := by
+        exact add_left (Eq.symm (one_mul a))
+      _ = mul (add k Nat.zero.succ) a := by
+        exact Eq.symm left_distrib
+      _ = mul k.succ a := by
+        exact mul_right (add_one_is_succ_right k))
+    b a
+
+/- Multiplication by a successor on the left is definitional -/
+theorem mul_left_succ (a b : Nat) :
+    mul a.succ b = add (mul a b) b :=
+  Eq.trans (mul_comm a.succ b)
+    (Eq.trans rfl (add_right (mul_comm b a)))
+
+/- Multiplication by a constant on the left preserves equality -/
+theorem mul_left {a b c : Nat} :
+    a = b → mul c a = mul c b :=
+  fun h => Eq.trans (mul_comm c a)
+    (Eq.trans (mul_right h) (Eq.symm (mul_comm c b)))
+
+/- Multiplication is associative -/
+theorem mul_assoc (a b c : Nat) :
+    mul a (mul b c) = mul (mul a b) c :=
+  Nat.rec
+    (motive := fun c =>
+      ∀ a b : Nat, mul a (mul b c) = mul (mul a b) c)
+    (fun a b => calc
+      mul a (mul b Nat.zero)
+        = mul a Nat.zero := by
+        exact mul_left (mul_zero b)
+      _ = Nat.zero := by
+        exact mul_zero a
+      _ = mul (mul a b) Nat.zero := by
+        exact mul_zero (mul a b))
+    (fun k ih a b => calc
+      mul a (mul b k.succ)
+        = mul a (add (mul b k) b) := rfl
+      _ = add (mul a (mul b k)) (mul a b) := by
+        exact right_distrib
+      _ = add (mul (mul a b) k) (mul a b) := by
+        exact add_right (ih a b))
+    c a b
 
 /- Notation -/
 notation "Z" => Nat.zero
