@@ -44,7 +44,7 @@ theorem add_zero (n : Nat) :
     n
 
 /- Addition with right successor -/
-theorem add_right_succ (a b : Nat) :
+theorem add_right_succ {a b : Nat} :
     add a b.succ = (add a b).succ :=
   Nat.rec
     (motive := fun a =>
@@ -57,7 +57,7 @@ theorem add_right_succ (a b : Nat) :
     a b
 
 /- Addition with left successor -/
-theorem add_left_succ (a b : Nat) :
+theorem add_left_succ {a b : Nat} :
     add a.succ b = (add a b).succ := rfl
 
 /- Addition is commutative -/
@@ -68,11 +68,11 @@ theorem add_comm {a b : Nat} :
       ∀ b : Nat, add a b = add b a)
     (fun b =>
       Eq.trans (zero_add b) (Eq.symm (add_zero b)))
-    (fun k ih b =>
+    (fun _k ih b =>
       Eq.trans rfl
         (Eq.trans
           (congrArg Nat.succ (ih b))
-          (Eq.symm (add_right_succ b k))))
+          (Eq.symm add_right_succ)))
     a b
 
 /- Addition is associative -/
@@ -114,14 +114,16 @@ theorem add_cancel_right {a b c : Nat} :
     (fun a b h =>
       Eq.trans (Eq.symm (add_zero a))
         (Eq.trans h (add_zero b)))
-    (fun k ih a b h =>
+    (fun _k ih a b h =>
       ih a b (Nat.succ.inj (
-        Eq.trans (Eq.symm (add_right_succ a k))
-          (Eq.trans (h) (add_right_succ b k)))))
+        Eq.trans (Eq.symm add_right_succ)
+          (Eq.trans h add_right_succ))))
     c a b
 
 theorem add_cancel_left {a b c : Nat} :
-  add c a = add c b → a = b := sorry
+    add c a = add c b → a = b :=
+  fun h => add_cancel_right (Eq.trans add_comm
+    (Eq.trans h add_comm))
 
 /- Equality is preserved by adding a natural number to the right -/
 theorem add_right {a b c : Nat} :
@@ -334,6 +336,10 @@ theorem mul_assoc (a b c : Nat) :
   These 4 properties show that `le` (≤) is a total ordering on `Nat`
 -/
 
+theorem zero_le {a : Nat} :
+    le Nat.zero a := by
+  exact ⟨a, rfl⟩
+
 /- Less than or equal (≤) is reflexive -/
 theorem le_refl {a : Nat} :
     le a a :=
@@ -355,6 +361,35 @@ theorem le_trans {a b c : Nat} :
 
 /- Le is anti-symmetric -/
 theorem le_antisymm {a b : Nat} :
+    le a b → le b a → a = b := by
+  intro h1 h2
+  obtain ⟨w1, hw1⟩ := h1
+  obtain ⟨w2, hw2⟩ := h2
+  rcases zero_or_succ w1 with hz | ⟨p, hp⟩
+  . calc
+    a = add a Nat.zero := Eq.symm (add_zero a)
+    _ = add a w1 := Eq.symm (add_left hz)
+    _ = b := hw1
+
+  . have hsum : Nat.zero = add w1 w2 := by
+      apply add_cancel_left
+      calc
+        add a Nat.zero
+          = a := add_zero a
+        _ = add b w2 := Eq.symm hw2
+        _ = add (add a w1) w2 := add_right (Eq.symm hw1)
+        _ = add a (add w1 w2) := add_assoc
+
+    have hsucc : Nat.zero = (add p w2).succ := by
+      rw [hp] at hsum
+      exact hsum
+
+    contradiction
+
+/-
+Original term based proof
+
+theorem le_antisymm' {a b : Nat} :
     le a b → le b a → a = b :=
   fun h1 h2 =>
     Exists.elim h1 (fun w1 (hw1 : add a w1 = b) =>
@@ -375,15 +410,77 @@ theorem le_antisymm {a b : Nat} :
                   _ = add a (add w1 w2) := add_assoc))
               (Eq.trans (add_right hp) rfl))
               (zero_is_not_a_succ (add p w2)))))
+-/
 
 /- Totality of le -/
 theorem le_total {a b : Nat} :
-  le a b ∨ le b a := sorry
+    le a b ∨ le b a :=
+  Nat.rec
+    (motive := fun b =>
+      ∀ a : Nat, le a b ∨ le b a)
+    (fun a =>
+      Or.inr zero_le)
+    (fun k ih a => by
+      rcases ih a with ⟨c, hc⟩ | ⟨c, hc⟩
+      . have hs : add a c.succ = k.succ := by
+          calc
+            add a c.succ
+              = (add a c).succ := add_right_succ
+            _ = k.succ := congrArg Nat.succ hc
+        exact Or.inl ⟨c.succ, hs⟩
+
+      . rcases zero_or_succ c with hz | ⟨j, hj⟩
+        . have hs : add a Nat.zero.succ = k.succ := by
+            rw [hz] at hc
+--          rw [add_zero] at hc -> gives hc : a = k
+            calc
+              add a Nat.zero.succ
+                = a.succ := add_one_is_succ_right a
+              _ = (add k Nat.zero).succ := congrArg Nat.succ (Eq.symm hc)
+              _ = k.succ := congrArg Nat.succ (add_zero k)
+          exact Or.inl ⟨Nat.zero.succ, hs⟩
+        . have hs : a = add k.succ j := by
+            calc
+              a = add k c := Eq.symm hc
+              _ = add k j.succ := add_left hj
+              _ = (add k j).succ := add_right_succ
+              _ = add k.succ j := (Eq.symm add_left_succ)
+          exact Or.inr ⟨j, (Eq.symm hs)⟩)
+    b a
+
+/- addition preserves ordering (le) -/
+theorem add_preserves_le {a b c : Nat} :
+    le a b → le (add a c) (add b c) :=
+  Nat.rec
+    (motive := fun c =>
+      ∀ a b : Nat, le a b → le (add a c) (add b c))
+    (fun a b h => by
+      obtain ⟨n, hn⟩ := h
+      rw [Eq.symm (add_zero a)] at hn
+      rw [Eq.symm (add_zero b)] at hn
+      exact ⟨n, hn⟩)
+    (fun k ih a b h => by
+      obtain ⟨n, hn⟩ := ih a b h
+      have hns : add (add a k.succ) n = add b k.succ := by
+        calc
+          add (add a k.succ) n
+            = add (add a (add k Nat.zero.succ)) n := by
+            congr; exact Eq.symm (add_one_is_succ_right k)
+          _ = add (add (add a k) Nat.zero.succ) n := add_right (Eq.symm add_assoc)
+          _ = add (add a k) (add Nat.zero.succ n) := add_assoc
+          _ = add (add a k) (add n Nat.zero.succ) := add_left add_comm
+          _ = add (add (add a k) n) Nat.zero.succ := Eq.symm add_assoc
+          _ = add (add b k) Nat.zero.succ := by congr -- uses hn
+          _ = add b (add k Nat.zero.succ) := add_assoc
+          _ = add b k.succ := add_left (add_one_is_succ_right k)
+      exact ⟨n, hns⟩)
+    c a b
 
 
 /- Notation -/
 notation "Z" => Nat.zero
 prefix:max "S" => Nat.succ
+infix:50 "≤ₙ" => le
 infixl:65 "+ₙ" => add
 infixl:70 "×ₙ" => mul
 
