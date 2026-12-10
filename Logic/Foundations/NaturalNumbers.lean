@@ -18,6 +18,9 @@ def mul : Nat → Nat → Nat
 def le (a b : Nat) : Prop :=
   ∃ c : Nat, add a c = b
 
+def lt (a b : Nat) : Prop :=
+  le a.succ b
+
 /-
   Theorems
 -/
@@ -97,6 +100,17 @@ theorem succ_inj {a b : Nat} :
 theorem zero_is_not_a_succ (n : Nat) :
     Nat.zero ≠ Nat.succ n :=
   fun h => Nat.noConfusion h
+
+/- A number is not a successor of itself -/
+theorem succ_is_not_itself (n : Nat) :
+    n ≠ n.succ :=
+  Nat.rec
+    (motive := fun n =>
+      n ≠ n.succ)
+    (zero_is_not_a_succ Nat.zero)
+    (fun _k ih nh =>
+      ih (succ_inj nh))
+    n
 
 theorem add_one_is_succ_left (n : Nat) :
     add Nat.zero.succ n = n.succ := by rfl
@@ -502,10 +516,60 @@ theorem le_succ (a : Nat) :
     le a a.succ :=
   Exists.intro Nat.zero.succ (add_one_is_succ_right a)
 
+theorem lt_irrefl {a : Nat} :
+    ¬ lt a a := by
+  intro nh
+  unfold lt at nh
+  have h : le a a.succ := le_succ a
+  have cont : a = a.succ := le_antisymm h nh
+  exact succ_is_not_itself a cont
+
+theorem lt_trans {a b c : Nat} :
+    lt a b → lt b c → lt a c := by
+  intro h1 h2
+  unfold lt at h1 h2
+  have e1 : le a.succ b.succ := le_trans h1 (le_succ b)
+  have e2 : le a.succ c := le_trans e1 h2
+  exact e2
+
+theorem le_decomp {a b : Nat} :
+    le a b → a = b ∨ lt a b := by
+  intro h
+  obtain ⟨c, hc⟩ := h
+  rcases zero_or_succ c with hz | ⟨s, hs⟩
+  . rw [hz] at hc
+    have eq : a = b := Eq.trans (Eq.symm (add_zero a)) hc
+    exact Or.inl eq
+
+  . rw [hs] at hc
+    have altb : add a.succ s = b := by
+      calc
+        add a.succ s
+          = (add a s).succ := Eq.symm add_left_succ
+        _ = add a s.succ := Eq.symm add_right_succ
+        _ = b := hc
+    exact Or.inr ⟨s, altb⟩
+
+theorem lt_asymm {a b : Nat} :
+    lt a b → ¬lt b a := by
+  intro h hnc
+  exact lt_irrefl (lt_trans h hnc)
+
+theorem lt_trichotomy {a b : Nat} :
+    lt a b ∨ a = b ∨ lt b a := by
+  rcases le_total (a := a) (b := b) with hl | hr
+  . rcases le_decomp hl with hle | hlle
+    . exact Or.inr (Or.inl hle)
+    . exact Or.inl hlle
+  . rcases le_decomp hr with hre | hrle
+    . exact Or.inr (Or.inl (Eq.symm hre))
+    . exact Or.inr (Or.inr hrle)
+
 /- Notation -/
 notation "Z" => Nat.zero
 prefix:max "S" => Nat.succ
 infix:50 "≤ₙ" => le
+infix:50 "<ₙ" => lt
 infixl:65 "+ₙ" => add
 infixl:70 "×ₙ" => mul
 
