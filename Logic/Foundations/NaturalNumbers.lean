@@ -89,7 +89,7 @@ theorem add_assoc {a b c : Nat} :
     a b c
 
 /- Injectivity of the successor function -/
-theorem succ_injective (a b : Nat) :
+theorem succ_inj {a b : Nat} :
     a.succ = b.succ → a = b :=
   Nat.succ.inj
 
@@ -476,6 +476,31 @@ theorem add_preserves_le {a b c : Nat} :
       exact ⟨n, hns⟩)
     c a b
 
+theorem le_preserves_succ {a b : Nat} :
+    le a b → le a.succ b.succ := by
+  intro h
+  have hc : le (add a Nat.zero.succ) (add b Nat.zero.succ) := add_preserves_le h
+  rw [add_one_is_succ_right, add_one_is_succ_right] at hc
+  exact hc
+
+theorem le_cancel_succ {a b : Nat} :
+    le a.succ b.succ → le a b := by
+  intro h
+  obtain ⟨c, hc⟩ := h
+  have hs : (add a c).succ = b.succ := by
+    calc
+      (add a c).succ
+        = add a.succ c := add_left_succ
+      _ = b.succ := hc
+  exact ⟨c, succ_inj hs⟩
+
+theorem le_iff_succ {a b : Nat} :
+    le a b ↔ le a.succ b.succ :=
+  ⟨le_preserves_succ, le_cancel_succ⟩
+
+theorem le_succ (a : Nat) :
+    le a a.succ :=
+  Exists.intro Nat.zero.succ (add_one_is_succ_right a)
 
 /- Notation -/
 notation "Z" => Nat.zero
