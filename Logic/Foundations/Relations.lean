@@ -57,12 +57,25 @@ theorem assym_to_irrefl {α : Type} (R : Relation α α) :
   exact (h x x) hxx hxx
 
 theorem trans_irrefl_to_asymm {α : Type} (R : Relation α α) :
-  IsTransitive R → IsIrreflexive R → IsAsymmetric R := by
+    IsTransitive R → IsIrreflexive R → IsAsymmetric R := by
   intro ht hir
   unfold IsTransitive at ht
   unfold IsIrreflexive at hir
   intro x y h nh
   exact hir _ ((ht _ _ _) h nh)
+
+/- Relations are pairs -/
+def Relation.toPair {α β : Type} (R : Relation α β) :
+  Pair α β → Prop := fun p => R p.first p.second
+
+def Relation.fromPair {α β : Type} (P : Pair α β → Prop) :
+  Relation α β := fun a b => P (Pair.mk a b)
+
+theorem rel_id_pair {α β : Type} (R : Relation α β) :
+    Relation.fromPair (Relation.toPair R) = R := rfl
+
+theorem pair_id_rel {α β : Type} (P : Pair α β → Prop) :
+    Relation.toPair (Relation.fromPair P) = P := rfl
 
 end Foundations
 
