@@ -19,8 +19,50 @@ def IsTransitive {α : Type} (R : Relation α α) :=
 def IsAntisymmetric {α : Type} (R : Relation α α) :=
   ∀ x y : α, R x y → R y x → x = y
 
+def IsIrreflexive {α : Type} (R : Relation α α) :=
+  ∀ x : α, ¬R x x
+
+def IsAsymmetric {α : Type} (R : Relation α α) :=
+  ∀ x y : α, R x y → ¬R y x
+
+def IsTrichotomy {α : Type} (R : Relation α α) :=
+  ∀ x y : α, R x y ∨ x = y ∨ R y x
+
+def IsTotal {α : Type} (R : Relation α α) :=
+  ∀ x y : α, R x y ∨ R y x
+
+
+--
 def IsEquivalence {α : Type} (R : Relation α α) :=
   IsReflexive R ∧ IsSymmetric R ∧ IsTransitive R
+
+def IsPartialOrder {α : Type} (R : Relation α α) :=
+  IsReflexive R ∧ IsTransitive R ∧ IsAntisymmetric R
+
+def IsTotalOrder {α : Type} (R : Relation α α) :=
+  IsPartialOrder R ∧ IsTotal R
+
+def IsStrictPartialOrder {α : Type} (R : Relation α α) :=
+  IsTransitive R ∧ IsIrreflexive R
+
+def IsStrictTotalOrder {α : Type} (R : Relation α α) :=
+  IsStrictPartialOrder R ∧ IsTrichotomy R
+
+/- Theorems -/
+theorem assym_to_irrefl {α : Type} (R : Relation α α) :
+    IsAsymmetric R → IsIrreflexive R := by
+  intro h
+  unfold IsAsymmetric at h
+  intro x hxx
+  exact (h x x) hxx hxx
+
+theorem trans_irrefl_to_asymm {α : Type} (R : Relation α α) :
+  IsTransitive R → IsIrreflexive R → IsAsymmetric R := by
+  intro ht hir
+  unfold IsTransitive at ht
+  unfold IsIrreflexive at hir
+  intro x y h nh
+  exact hir _ ((ht _ _ _) h nh)
 
 end Foundations
 

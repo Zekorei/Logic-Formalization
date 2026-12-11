@@ -1,3 +1,5 @@
+import Logic.Foundations.Relations
+
 namespace Logic
 
 namespace Foundations
@@ -564,6 +566,42 @@ theorem lt_trichotomy {a b : Nat} :
   . rcases le_decomp hr with hre | hrle
     . exact Or.inr (Or.inl (Eq.symm hre))
     . exact Or.inr (Or.inr hrle)
+
+theorem le_is_reflexive : IsReflexive le :=
+  fun _ => le_refl
+
+theorem le_is_transitive : IsTransitive le :=
+  fun _ _ _ => le_trans
+
+theorem le_is_antisymm : IsAntisymmetric le :=
+  fun _ _ => le_antisymm
+
+theorem le_is_total : IsTotal le :=
+  fun _ _ => le_total
+
+theorem le_is_partial_order : IsPartialOrder le :=
+  ⟨le_is_reflexive, le_is_transitive, le_is_antisymm⟩
+
+theorem le_is_total_order : IsTotalOrder le :=
+  ⟨le_is_partial_order, le_is_total⟩
+
+theorem lt_is_irreflexive : IsIrreflexive lt :=
+  fun _ => lt_irrefl
+
+theorem lt_is_transitive : IsTransitive lt :=
+  fun _ _ _ => lt_trans
+
+theorem lt_is_asymmetric : IsAsymmetric lt :=
+  fun _ _ => lt_asymm
+
+theorem lt_is_trichotomy : IsTrichotomy lt :=
+  fun _ _ => lt_trichotomy
+
+theorem lt_is_strict_partial_order : IsStrictPartialOrder lt :=
+  ⟨lt_is_transitive, lt_is_irreflexive⟩
+
+theorem lt_is_strict_total_order : IsStrictTotalOrder lt :=
+  ⟨lt_is_strict_partial_order, lt_is_trichotomy⟩
 
 /- Notation -/
 notation "Z" => Nat.zero
