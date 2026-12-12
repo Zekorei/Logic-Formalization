@@ -99,17 +99,17 @@ theorem succ_inj {a b : Nat} :
   Nat.succ.inj
 
 /- Zero is not a successor -/
-theorem zero_is_not_a_succ (n : Nat) :
+theorem zero_is_not_a_succ {n : Nat} :
     Nat.zero ≠ Nat.succ n :=
   fun h => Nat.noConfusion h
 
 /- A number is not a successor of itself -/
-theorem succ_is_not_itself (n : Nat) :
+theorem succ_is_not_itself {n : Nat} :
     n ≠ n.succ :=
   Nat.rec
     (motive := fun n =>
       n ≠ n.succ)
-    (zero_is_not_a_succ Nat.zero)
+    zero_is_not_a_succ
     (fun _k ih nh =>
       ih (succ_inj nh))
     n
@@ -523,8 +523,8 @@ theorem lt_irrefl {a : Nat} :
   intro nh
   unfold lt at nh
   have h : le a a.succ := le_succ a
-  have cont : a = a.succ := le_antisymm h nh
-  exact succ_is_not_itself a cont
+  have h : a = a.succ := le_antisymm h nh
+  exact succ_is_not_itself h
 
 theorem lt_trans {a b c : Nat} :
     lt a b → lt b c → lt a c := by
