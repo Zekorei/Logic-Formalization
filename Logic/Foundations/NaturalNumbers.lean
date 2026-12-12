@@ -492,7 +492,7 @@ theorem add_preserves_le {a b c : Nat} :
       exact ⟨n, hns⟩)
     c a b
 
-theorem le_preserves_succ {a b : Nat} :
+theorem succ_preserves_le {a b : Nat} :
     le a b → le a.succ b.succ := by
   intro h
   have hc : le (add a Nat.zero.succ) (add b Nat.zero.succ) := add_preserves_le h
@@ -512,7 +512,7 @@ theorem le_cancel_succ {a b : Nat} :
 
 theorem le_iff_succ {a b : Nat} :
     le a b ↔ le a.succ b.succ :=
-  ⟨le_preserves_succ, le_cancel_succ⟩
+  ⟨succ_preserves_le, le_cancel_succ⟩
 
 theorem le_succ (a : Nat) :
     le a a.succ :=
@@ -567,6 +567,28 @@ theorem lt_trichotomy {a b : Nat} :
     . exact Or.inr (Or.inl (Eq.symm hre))
     . exact Or.inr (Or.inr hrle)
 
+theorem lt_cancel_succ {a b : Nat} :
+    lt a.succ b.succ → lt a b := by
+  intro h
+  unfold lt at h
+  rw [Iff.symm le_iff_succ] at h
+  exact h
+
+theorem succ_preserves_lt {a b : Nat} :
+    lt a b → lt a.succ b.succ := by
+  intro h
+  unfold lt at h
+  rw [le_iff_succ] at h
+  exact h
+
+theorem lt_iff_succ {a b : Nat} :
+    lt a b ↔ lt a.succ b.succ :=
+  ⟨succ_preserves_le, lt_cancel_succ⟩
+
+theorem zero_lt_succ {a : Nat} :
+    lt Nat.zero a.succ := succ_preserves_le zero_le
+
+/- Relation properties -/
 theorem le_is_reflexive : IsReflexive le :=
   fun _ => le_refl
 
