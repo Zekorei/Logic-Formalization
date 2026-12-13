@@ -71,10 +71,10 @@ def Relation.toPair {α β : Type} (R : Relation α β) :
 def Relation.fromPair {α β : Type} (P : Pair α β → Prop) :
   Relation α β := fun a b => P (Pair.mk a b)
 
-theorem rel_id_pair {α β : Type} (R : Relation α β) :
+theorem toPair_fromPair {α β : Type} (R : Relation α β) :
     Relation.fromPair (Relation.toPair R) = R := rfl
 
-theorem pair_id_rel {α β : Type} (P : Pair α β → Prop) :
+theorem fromPair_toPair {α β : Type} (P : Pair α β → Prop) :
     Relation.toPair (Relation.fromPair P) = P := rfl
 
 end Foundations
