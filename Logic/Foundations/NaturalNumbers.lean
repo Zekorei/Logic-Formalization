@@ -625,6 +625,13 @@ theorem lt_is_strict_partial_order : IsStrictPartialOrder lt :=
 theorem lt_is_strict_total_order : IsStrictTotalOrder lt :=
   ⟨lt_is_strict_partial_order, lt_is_trichotomy⟩
 
+/- Initial segment -/
+
+/-
+  An initial segment of the natural numbers is the subset of Nat such that it contains the first n numbers
+-/
+def InitialSegment (n : Nat) := {i : Nat // lt i n}
+
 /- Notation -/
 notation "Z" => Nat.zero
 prefix:max "S" => Nat.succ
