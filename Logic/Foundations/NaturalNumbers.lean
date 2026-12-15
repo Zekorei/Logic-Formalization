@@ -628,7 +628,9 @@ theorem lt_is_strict_total_order : IsStrictTotalOrder lt :=
 /- Initial segment -/
 
 /-
-  An initial segment of the natural numbers is the subset of Nat such that it contains the first n numbers
+  An initial segment of the natural numbers `Nat` is the subset such that
+  it contains exactly the first n numbers. In other words, it is the set of
+  natural numbers `[n] = ℕᵢ = {i ∈ ℕ : i < n}`. Note that we index from 0.
 -/
 def InitialSegment (n : Nat) := {i : Nat // lt i n}
 
