@@ -12,6 +12,15 @@ theorem congrArg₂
     f a b = f a' b' :=
   congr (congrArg f ha) hb
 
+theorem congrArgDep
+    {α : Sort u} {γ : α → Sort v}
+    (f : (x : α) → γ x)
+    {a c : α}
+    (h : a = c) :
+    f a ≍ f c := by
+  cases h
+  rfl
+
 end Foundations
 
 end Logic
