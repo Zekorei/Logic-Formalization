@@ -352,8 +352,9 @@ theorem mul_assoc (a b c : Nat) :
   These 4 properties show that `le` (≤) is a total ordering on `Nat`
 -/
 
-theorem zero_le {a : Nat} :
-    le Nat.zero a := by
+theorem zero_le :
+    ∀ a : Nat, le Nat.zero a := by
+  intro a
   exact ⟨a, rfl⟩
 
 /- Less than or equal (≤) is reflexive -/
@@ -435,7 +436,7 @@ theorem le_total {a b : Nat} :
     (motive := fun b =>
       ∀ a : Nat, le a b ∨ le b a)
     (fun a =>
-      Or.inr zero_le)
+      Or.inr (zero_le a))
     (fun k ih a => by
       rcases ih a with ⟨c, hc⟩ | ⟨c, hc⟩
       . have hs : add a c.succ = k.succ := by
@@ -465,7 +466,7 @@ theorem le_total {a b : Nat} :
     b a
 
 /- addition preserves ordering (le) -/
-theorem add_preserves_le {a b c : Nat} :
+theorem le_add {a b c : Nat} :
     le a b → le (add a c) (add b c) :=
   Nat.rec
     (motive := fun c =>
@@ -495,11 +496,11 @@ theorem add_preserves_le {a b c : Nat} :
 theorem succ_preserves_le {a b : Nat} :
     le a b → le a.succ b.succ := by
   intro h
-  have hc : le (add a Nat.zero.succ) (add b Nat.zero.succ) := add_preserves_le h
+  have hc : le (add a Nat.zero.succ) (add b Nat.zero.succ) := le_add h
   rw [add_one_is_succ_right, add_one_is_succ_right] at hc
   exact hc
 
-theorem le_cancel_succ {a b : Nat} :
+theorem le_succ {a b : Nat} :
     le a.succ b.succ → le a b := by
   intro h
   obtain ⟨c, hc⟩ := h
@@ -512,9 +513,9 @@ theorem le_cancel_succ {a b : Nat} :
 
 theorem le_iff_succ {a b : Nat} :
     le a b ↔ le a.succ b.succ :=
-  ⟨succ_preserves_le, le_cancel_succ⟩
+  ⟨succ_preserves_le, le_succ⟩
 
-theorem le_succ (a : Nat) :
+theorem le_self_succ (a : Nat) :
     le a a.succ :=
   Exists.intro Nat.zero.succ (add_one_is_succ_right a)
 
@@ -522,7 +523,7 @@ theorem lt_irrefl {a : Nat} :
     ¬ lt a a := by
   intro nh
   unfold lt at nh
-  have h : le a a.succ := le_succ a
+  have h : le a a.succ := le_self_succ a
   have h : a = a.succ := le_antisymm h nh
   exact succ_is_not_itself h
 
@@ -530,7 +531,7 @@ theorem lt_trans {a b c : Nat} :
     lt a b → lt b c → lt a c := by
   intro h1 h2
   unfold lt at h1 h2
-  have e1 : le a.succ b.succ := le_trans h1 (le_succ b)
+  have e1 : le a.succ b.succ := le_trans h1 (le_self_succ b)
   have e2 : le a.succ c := le_trans e1 h2
   exact e2
 
@@ -574,19 +575,42 @@ theorem lt_cancel_succ {a b : Nat} :
   rw [Iff.symm le_iff_succ] at h
   exact h
 
-theorem succ_preserves_lt {a b : Nat} :
+theorem lt_succ {a b : Nat} :
     lt a b → lt a.succ b.succ := by
   intro h
   unfold lt at h
   rw [le_iff_succ] at h
   exact h
 
+theorem lt_add {a b c : Nat} :
+    lt a b → lt (add a c) (add b c) := by exact le_add
+
+theorem lt_add_left {a b c : Nat} :
+    lt a b → lt (add c a) (add c b) := sorry
+
+theorem lt_add_le {a b c d : Nat} :
+    lt a b → le c d → lt (add a c) (add b d) := sorry
+
+theorem le_add_lt {a b c d : Nat} :
+    le a b → lt c d → lt (add a c) (add b d) := sorry
+
+theorem lt_add_lt {a b c d : Nat} :
+    lt a b → lt c d → lt (add a c) (add b d) := sorry
+
+theorem lt_not_zero :
+    ∀ a : Nat, ¬ lt a Nat.zero := by
+  intro a h
+  unfold lt at h
+  unfold le at h
+  obtain ⟨c, hc⟩ := h
+  exact zero_is_not_a_succ (Eq.symm hc)
+
 theorem lt_iff_succ {a b : Nat} :
     lt a b ↔ lt a.succ b.succ :=
   ⟨succ_preserves_le, lt_cancel_succ⟩
 
 theorem zero_lt_succ {a : Nat} :
-    lt Nat.zero a.succ := succ_preserves_le zero_le
+    lt Nat.zero a.succ := succ_preserves_le (zero_le a)
 
 /- Relation properties -/
 theorem le_is_reflexive : IsReflexive le :=
