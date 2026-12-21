@@ -493,6 +493,23 @@ theorem le_add {a b c : Nat} :
       exact ⟨n, hns⟩)
     c a b
 
+theorem le_add_le {a b c d : Nat} :
+    le a b → le c d → le (add a c) (add b d) := by
+  intro h1 h2
+  unfold le at h1 h2
+  obtain ⟨c1, h1⟩ := h1
+  obtain ⟨c2, h2⟩ := h2
+  have ha : add (add a c) (add c1 c2) = add b d := by
+    calc
+      add (add a c) (add c1 c2)
+    _ = add a (add c (add c1 c2)) := add_assoc
+    _ = add a (add (add c c1) c2) := by rw [add_assoc]
+    _ = add a (add (add c1 c) c2) := by rw [@add_comm c c1]
+    _ = add a (add c1 (add c c2)) := by rw [add_assoc]
+    _ = add (add a c1) (add c c2) := by rw [add_assoc]
+    _ = add b d := by rw [h1, h2]
+  exact ⟨add c1 c2, ha⟩
+
 theorem succ_preserves_le {a b : Nat} :
     le a b → le a.succ b.succ := by
   intro h
@@ -586,16 +603,47 @@ theorem lt_add {a b c : Nat} :
     lt a b → lt (add a c) (add b c) := by exact le_add
 
 theorem lt_add_left {a b c : Nat} :
-    lt a b → lt (add c a) (add c b) := sorry
+    lt a b → lt (add c a) (add c b) := by
+  intro h
+  have h : lt (add a c) (add b c) := lt_add h
+  rw [@add_comm a c, @add_comm b c] at h
+  exact h
 
 theorem lt_add_le {a b c d : Nat} :
-    lt a b → le c d → lt (add a c) (add b d) := sorry
+    lt a b → le c d → lt (add a c) (add b d) := by
+  intro hlt hle
+  unfold lt at hlt
+  exact le_add_le hlt hle
 
 theorem le_add_lt {a b c d : Nat} :
-    le a b → lt c d → lt (add a c) (add b d) := sorry
+    le a b → lt c d → lt (add a c) (add b d) := by
+  intro hle hlt
+  unfold lt at hlt
+  have h := le_add_le hle hlt
+  rw [add_right_succ] at h
+  exact h
 
 theorem lt_add_lt {a b c d : Nat} :
-    lt a b → lt c d → lt (add a c) (add b d) := sorry
+    lt a b → lt c d → lt (add a c) (add b d) := by
+  intro h1 h2
+  unfold lt at h1 h2
+  unfold le at h1 h2
+  obtain ⟨c1, h1⟩ := h1
+  obtain ⟨c2, h2⟩ := h2
+  have ha : add (add a c).succ (add c1 c2).succ = add b d := by
+    calc
+      add (add a c).succ (add c1 c2).succ
+    _ = add (add a.succ c) (add c1 c2).succ := by rw [Eq.symm add_left_succ]
+    _ = add (add a.succ c).succ (add c1 c2) := by
+      rw [Eq.trans add_right_succ (Eq.symm add_left_succ)]
+    _ = add (add a.succ c.succ) (add c1 c2) := by rw [add_right_succ]
+    _ = add a.succ (add c.succ (add c1 c2)) := add_assoc
+    _ = add a.succ (add (add c.succ c1) c2) := by rw [add_assoc]
+    _ = add a.succ (add (add c1 c.succ) c2) := by rw [@add_comm c.succ c1]
+    _ = add a.succ (add c1 (add c.succ c2)) := by rw [add_assoc]
+    _ = add (add a.succ c1) (add c.succ c2) := by rw [add_assoc]
+    _ = add b d := by rw [h1, h2]
+  exact ⟨(add c1 c2).succ, ha⟩
 
 theorem lt_not_zero :
     ∀ a : Nat, ¬ lt a Nat.zero := by
