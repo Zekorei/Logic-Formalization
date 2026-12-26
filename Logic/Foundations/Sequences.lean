@@ -10,6 +10,9 @@ inductive Sequence (α : Type) where
   | nil : Sequence α
   | cons : α → Sequence α → Sequence α
 
+def Sequence.single {α : Type} (a : α) : Sequence α :=
+  Sequence.cons a Sequence.nil
+
 def len {α : Type} : Sequence α → Nat
   | Sequence.nil => Z
   | Sequence.cons _a s => S (len s)
@@ -80,6 +83,12 @@ theorem nil_seq_iff_len_zero {α : Type} (s : Sequence α) :
     s = Sequence.nil ↔ len s = Z :=
   ⟨nil_seq_is_len_zero s, len_zero_is_nil_seq s⟩
 
+theorem len_single {α : Type} (a : α) :
+    len (Sequence.single a) = S Z := rfl
+
+theorem index_single {α : Type} (a : α) :
+    index (Sequence.single a) Z (zero_valid_index) = a := rfl
+
 /- Sequences which agree on every element are equal -/
 theorem sequence_ext {α : Type}
     {s t : Sequence α}
@@ -116,6 +125,14 @@ theorem sequence_ext {α : Type}
         rw [Eq.symm (len_cons b)] at hs
         exact hidx S i hs ht
       exact congrArg₂ Sequence.cons ab xsys
+
+theorem singleton_iff_eq {α : Type} {a b : α} :
+    Sequence.single a = Sequence.single b ↔ a = b := by
+  constructor
+  . intro hp
+    exact (Sequence.cons.inj hp).left
+  . intro hq
+    exact congrArg Sequence.single hq
 
 theorem concat_nil_right {α : Type} {s : Sequence α} :
     concat s Sequence.nil = s := by
@@ -226,11 +243,47 @@ theorem index_concat_right {α : Type}
       exact index_succ hlt
     _ = index t i h := ih i h
 
-theorem reverse_reverse {α : Type} {s : Sequence α} :
-  reverse (reverse s) = s := sorry
-
 theorem len_reverse {α : Type} {s : Sequence α} :
-  len s = len (reverse s) := sorry
+    len s = len (reverse s) := by
+  induction s with
+  | nil => rfl
+  | cons a as ih =>
+    have h : len (Sequence.cons a as) = len (reverse (Sequence.cons a as)) := by
+      calc
+        len (Sequence.cons a as)
+      _ = S (len as) := len_cons a
+      _ = S (len (reverse as)) := congrArg (Nat.succ) ih
+      _ = len (reverse as) +ₙ S Z := Eq.symm (add_one_is_succ_right _)
+      _ = len (reverse as) +ₙ len (Sequence.cons a Sequence.nil) := add_left rfl
+      _ = len (concat (reverse as) (Sequence.cons a Sequence.nil)) := Eq.symm len_concat
+      _ = len (reverse (Sequence.cons a as)) := rfl
+    exact h
+
+theorem reverse_single {α : Type} (a : α) :
+    Sequence.single a = reverse (Sequence.single a) := rfl
+
+theorem reverse_concat {α : Type} (s t : Sequence α) :
+    reverse (concat s t) = concat (reverse t) (reverse s) := by
+  induction s with
+  | nil =>
+    rw [concat_nil_left]
+    dsimp [reverse]
+    rw [concat_nil_right]
+  | cons a as ih =>
+    dsimp [concat]
+    dsimp [reverse]
+    rw [ih]
+    rw [concat_assoc]
+
+theorem reverse_reverse {α : Type} {s : Sequence α} :
+    reverse (reverse s) = s := by
+  induction s with
+  | nil => rfl
+  | cons a as ih =>
+    dsimp [reverse]
+    rw [reverse_concat]
+    have h1 : reverse (Sequence.cons a Sequence.nil) = Sequence.single a := reverse_single a
+    exact congrArg₂ concat h1 ih
 
 /- Sequences are functions from an initial segment of `Nat` to some type -/
 def FunctionSequence (α : Type) :=
